@@ -1,0 +1,14 @@
+# For your own PC: running tests, training and tuning. Not installed in Docker.
+-r base.txt
+-r ml.txt
+pytest>=7
+optuna
+optuna-integration[xgboost]
+matplotlib
+plotly
+seaborn
+tabulate
+tqdm
+connectorx
+sqlalchemy
+geoalchemy2

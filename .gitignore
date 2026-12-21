@@ -151,7 +151,7 @@ tmp/
 
 # data files
 data/
-source/models
+models
 source/reports
 source/dump
 source/output
@@ -162,5 +162,4 @@ source/backup
 source/not_in_use
 
 *.zip
-
 *.env

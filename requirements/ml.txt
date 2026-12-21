@@ -1,0 +1,10 @@
+# Install torch FIRST (see the guide), then this. Needs Python 3.12+ for xgboost>=3.4.1.
+# If the server stops at startup with "ModuleNotFoundError: x", add x here.
+numpy
+pandas
+polars
+pyarrow
+scipy
+scikit-learn
+xgboost>=3.4.1
+pytorch-tcn>=1.2.3
