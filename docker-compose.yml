@@ -1,0 +1,13 @@
+services:
+  vessel-api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      # Inside a container "localhost" is the container itself.
+      # This name points at the PC running Docker (where PostgreSQL is).
+      DB_HOST: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

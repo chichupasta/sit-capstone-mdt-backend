@@ -1,0 +1,6 @@
+# What the server needs to run, apart from the ML libraries
+fastapi
+uvicorn[standard]
+pydantic-settings
+psycopg2-binary
+httpx
