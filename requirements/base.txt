@@ -6,3 +6,4 @@ psycopg2-binary
 httpx
 pyproj
 shapely>=2
+pyarrow

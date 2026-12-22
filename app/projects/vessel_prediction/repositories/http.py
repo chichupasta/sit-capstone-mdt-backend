@@ -3,6 +3,7 @@ Gets ping data from another backend instead of the local AIS table.
 Returns the SAME dicts as the SQL repositories, so the prediction code is unchanged.
 When the real backend is known, edit only FIELD_MAP, the paths and the parameters here.
 """
+import math
 from datetime import datetime, timezone
 from functools import lru_cache
 
@@ -11,8 +12,8 @@ import httpx
 from app.core.errors import UpstreamError, UpstreamTimeout
 from app.projects.vessel_prediction import constants
 from app.projects.vessel_prediction.config import get_vessel_settings
-from .history_sql import VesselHistoryQuery
-from .pings_sql import VesselTrajectoryPredictionQuery
+# from .history_sql import VesselHistoryQuery
+# from .pings_sql import VesselTrajectoryPredictionQuery
 
 A = constants.AIS
 # our column name -> field name used by the other backend
@@ -51,18 +52,30 @@ def _require(p):
         raise UpstreamError("A ping is missing ts, lat or lon.")
 
 
+def _angle(value):
+    """cog as the models expect it: radians."""
+    value = float(value or 0)
+    return math.radians(value) if get_vessel_settings().upstream_cog_degrees else value
+
+
 def _to_row(p):
     _require(p)
     row = {ours: str(p.get(theirs) or "") if ours in TEXT else float(p.get(theirs) or 0)
            for ours, theirs in FIELD_MAP.items()}
+    row[A.COG_COL] = _angle(p.get(FIELD_MAP[A.COG_COL]))
     row[A.TIMESTAMP_COL] = datetime.fromtimestamp(p["ts"], timezone.utc).isoformat()
     return row
 
 
-class HttpPingSource(VesselTrajectoryPredictionQuery):
+# class HttpPingSource(VesselTrajectoryPredictionQuery):
+class HttpPingSource:
     """
-    Inherits .db, which the fairway/traffic feature queries still use.
+    Pings from another backend. Fairway/traffic features come from ctx.features, not from here.
     """
+    # """
+    # Inherits .db, which the fairway/traffic feature queries still use.
+    # """
+
     def query_vessel_ping_history(self, request):
         now, limit = request["currentTimestamp"], int(request.get("limit", 60))
         pings = request.get("history")          # the caller may send the data itself
@@ -82,12 +95,13 @@ class HttpPingSource(VesselTrajectoryPredictionQuery):
         for p in _get("/pings/future", {"vessel_id": request["vesselID"], "from": now, "to": now + 960}):
             _require(p)
             rows.append({A.LAT_COL: float(p["lat"]), A.LON_COL: float(p["lon"]),
-                         A.SOG_COL: float(p.get("sog") or 0), A.COG_COL: float(p.get("cog") or 0),
+                         A.SOG_COL: float(p.get("sog") or 0), A.COG_COL: _angle(p.get("cog")),
                          A.EPOCH_COL: int(p["ts"])})
         return rows
 
 
-class HttpHistorySource(VesselHistoryQuery):
+# class HttpHistorySource(VesselHistoryQuery):
+class HttpHistorySource:
     def query_vessel_history(self, request):
         params = {"start": request["startTimestamp"], "end": request["endTimestamp"],
                   "limit": request.get("limit", 10000)}
@@ -104,7 +118,7 @@ class HttpHistorySource(VesselHistoryQuery):
                 "vesselName": text("name"), "callSign": text("callsign"), "imoNumber": text("imo"),
                 "mmsiNumber": text("mmsi"), "flag": text("flag"), "vesselType": text("type"),
                 "vesselLength": num("length"), "vesselBreadth": 0.0, "speed": num("sog"),
-                "course": num("cog"), "heading": num("hog"), "latitudeDegrees": num("lat"),
+                "course": _angle(p.get("cog")), "heading": num("hog"), "latitudeDegrees": num("lat"),
                 "longitudeDegrees": num("lon"),
                 "timeStamp": datetime.fromtimestamp(p["ts"], timezone.utc).isoformat(),
                 "epochTime": int(p["ts"]), "vesselId": text("vessel_id"),

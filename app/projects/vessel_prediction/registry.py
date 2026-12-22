@@ -8,10 +8,10 @@ from fastapi import HTTPException, Request
 
 from app.core.config import get_settings
 from . import constants
-from .config import get_vessel_settings
-from .ml.model_io import load_model_bundle
-from .ml.tcn_checkpoint import load_tcn_checkpoint
-from .ml.tcn_live_features import min_history_rows
+from .config                import get_vessel_settings
+from .ml.model_io           import load_model_bundle
+from .ml.tcn_checkpoint     import load_tcn_checkpoint
+from .ml.tcn_live_features  import min_history_rows
 
 logger = logging.getLogger(__name__)
 
@@ -49,9 +49,18 @@ def load_context() -> VesselContext:
     rows = min_history_rows(loaded=tcn)
     logger.info("TCN loaded: seq_len=%d, needs >= %d contiguous pings", tcn.seq_len, rows)
 
-    if get_vessel_settings().data_source == "http":
+    source = get_vessel_settings().data_source
+    # file
+    if source == "file":
+        from .repositories.file_source import FileHistorySource, FilePingSource, load_table
+        data_file = get_vessel_settings().data_file or str(root / "data" / "pings.parquet")
+        table = load_table(data_file)
+        pings, history = FilePingSource(table), FileHistorySource(table)
+    # http
+    elif source == "http":
         from .repositories.http import HttpHistorySource, HttpPingSource
         pings, history = HttpPingSource(), HttpHistorySource()
+    # db
     else:
         from .repositories.history_sql import VesselHistoryQuery
         from .repositories.pings_sql import VesselTrajectoryPredictionQuery
