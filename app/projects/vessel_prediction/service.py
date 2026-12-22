@@ -31,7 +31,7 @@ def predict_xgb(ctx: VesselContext, req: dict) -> dict:
 
     df = pd.DataFrame(pings_history)
     last = df.iloc[-1]
-    with ctx.pings.db.cursor() as (conn, cur):
+    with ctx.features.cursor() as (conn, cur):
         extra_payload = ekf.fetch_fairway_and_traffic_features_single(
             cur=cur, lat=last[AIS.LAT_COL], lon=last[AIS.LON_COL])
 
@@ -68,7 +68,7 @@ def predict_tcn(ctx: VesselContext, req: dict) -> dict:
             raise UnprocessableError(
                 f"Need >= {ctx.tcn_history_rows} contiguous pings for the TCN, got {len(trail)}.")
 
-        with ctx.pings.db.cursor() as (conn, cur):
+        with ctx.features.cursor() as (conn, cur):
             lf = build_live_features(cur, trail, minutes, ctx.tcn, assume_clean=True)
         response = do_ekf_with_tcn(
             df=trail, feature_df=lf.feature_df, loaded=ctx.tcn, minutes_ahead=minutes,

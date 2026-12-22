@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 class VesselContext:
     pings:      Any     # repository: ping history / future (SQL or HTTP)
     history:    Any     # repository: vessels in a time window
+    features:   Any     # fairway / traffic lookups: Database or StaticLayers
     xgb_model:  Any
     xgb_feature_names: Any
     xgb_category_maps: Any
@@ -56,7 +57,14 @@ def load_context() -> VesselContext:
         from .repositories.pings_sql import VesselTrajectoryPredictionQuery
         pings, history = VesselTrajectoryPredictionQuery(), VesselHistoryQuery()
 
-    return VesselContext(pings=pings, history=history,
+    if get_vessel_settings().feature_source == "file":
+        from .repositories.static_layers import StaticLayers
+        features = StaticLayers(root / "layers" / "static_layers.json.gz")
+    else:
+        from app.db.postgres import Database
+        features = Database()
+
+    return VesselContext(pings=pings, history=history, features=features,
                          xgb_model=bundle.model, xgb_feature_names=bundle.feature_names,
                          xgb_category_maps=bundle.category_maps, xgb_gating=bundle.gating_kwargs(),
                          tcn=tcn, tcn_history_rows=rows)

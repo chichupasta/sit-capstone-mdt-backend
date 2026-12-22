@@ -1915,6 +1915,9 @@ def fetch_fairway_and_traffic_features(cur, row_idx, lats, lons) -> dict:
         "ping_count": int | None, "vessel_count": int | None,
     }
     """
+    if hasattr(cur, "lookup"):      # StaticLayers: no database
+        return {i: cur.lookup(a, o) for i, a, o in zip(row_idx, lats, lons)}
+
     cur.execute(
         """
         WITH pts AS (
@@ -1986,7 +1989,10 @@ def fetch_fairway_and_traffic_features_single(cur, lat, lon) -> dict:
 
     lat = float(lat)
     lon = float(lon)
-    
+
+    if hasattr(cur, "lookup"):      # StaticLayers: no database
+        return cur.lookup(lat, lon)
+
     cur.execute(
         """
         WITH pt AS (

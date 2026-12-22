@@ -26,6 +26,10 @@
 .venv\Scripts\python -m scripts.check_static_layers
 ```
 
+#### Check for static layer for the traffic grid
+.venv\Scripts\python -m scripts.export_static_layers
+.venv\Scripts\python -m scripts.check_static_layers
+
 ### Vessel Trajectory Prediction
 
 #### /vessel/history

@@ -4,3 +4,5 @@ uvicorn[standard]
 pydantic-settings
 psycopg2-binary
 httpx
+pyproj
+shapely>=2
