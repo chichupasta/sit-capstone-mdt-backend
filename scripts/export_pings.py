@@ -1,8 +1,15 @@
 """
-Run where the database is reachable. Times are Unix seconds, like the API.
-  python -m scripts.export_pings --start 1765000000 --end 1765086400
+Run where the database is reachable.
+
+--start / --end are either
+  * the clock time you see in pgAdmin (the database's own time_stamp values):
+      python -m scripts.export_pings --start "2023-01-01 00:00:00" --end "2023-01-02 00:00:00"
+  * or Unix seconds, which PostgreSQL reads in its session time zone (UTC+8 here, so Unix
+    time for 00:00 UTC starts at 08:00:00 in the data):
+      python -m scripts.export_pings --start 1672531200 --end 1672617600
+
 Export MORE than you will query: a prediction needs at least 67 pings before the time
-and 16 minutes after it (for the future track).
+and 16 minutes after it (for the future track). The end time is included.
 """
 import argparse
 from pathlib import Path
@@ -68,7 +75,7 @@ def normalize_dataframe(df: pd.DataFrame) -> pd.DataFrame:
     # Convert actual numeric measurements.
     for col in NUMBERS:
         if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce").astype("float32")
+            df[col] = pd.to_numeric(df[col], errors="coerce").astype("float64")
 
     # Preserve missing metadata as nullable strings.
     for col in TEXT:
@@ -77,15 +84,37 @@ def normalize_dataframe(df: pd.DataFrame) -> pd.DataFrame:
 
     return df
 
+def parse_time(text: str):
+    """('unix', seconds) for a plain number, ('clock', 'YYYY-MM-DD HH:MM:SS') for a date and time."""
+    try:
+        return "unix", float(text)
+    except ValueError:
+        pass
+    try:
+        stamp = pd.Timestamp(text)
+    except ValueError:
+        raise SystemExit(f"Cannot read time {text!r}. Use 'YYYY-MM-DD HH:MM:SS' or Unix seconds.")
+    if stamp.tzinfo is not None:
+        raise SystemExit("Give the clock time without a time zone: it is the time shown in the database.")
+    return "clock", stamp.strftime("%Y-%m-%d %H:%M:%S.%f")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--start", type=float, required=True)
-    ap.add_argument("--end", type=float, required=True)
+    ap.add_argument("--start", required=True)
+    ap.add_argument("--end", required=True)
     ap.add_argument("--out", default="models/vessel_prediction/data/pings.parquet")
     args = ap.parse_args()
 
-    if args.start >= args.end:
+    (kind_a, start), (kind_b, end) = parse_time(args.start), parse_time(args.end)
+    if kind_a != kind_b:
+        raise SystemExit("Give --start and --end in the same form (both clock times or both Unix seconds).")
+    if start >= end:
         raise SystemExit("--start must be earlier than --end.")
+    if kind_a == "unix":
+        lo, hi = "to_timestamp(%(a)s)", "to_timestamp(%(b)s)"
+    else:
+        lo, hi = "%(a)s::timestamp", "%(b)s::timestamp"      # compared with time_stamp as written
 
     with Database().cursor() as (conn, cur):
         cur.execute("SELECT column_name FROM information_schema.columns "
@@ -121,20 +150,23 @@ def main():
             SELECT {", ".join(cols)}
             FROM {TABLE}
             WHERE {P.TIMESTAMP_COL}
-                BETWEEN to_timestamp(%(a)s)
-                AND to_timestamp(%(b)s)
+                BETWEEN {lo}
+                AND {hi}
             ORDER BY {P.VESSEL_KEY_COL}, {P.TIMESTAMP_COL}
         """
 
         cur.execute(
             query,
             {
-                "a": args.start,
-                "b": args.end,
+                "a": start,
+                "b": end,
             },
         )
 
         df = pd.DataFrame(cur.fetchall(), columns=cols)
+
+        cur.execute("SELECT current_setting('TimeZone') AS tz")
+        db_tz = cur.fetchone()["tz"]
 
     if df.empty:
         raise SystemExit("No pings in that window.")
@@ -179,6 +211,17 @@ def main():
     print("\nTimestamp range:")
     print(f"Start: {check[P.TIMESTAMP_COL].min()}")
     print(f"End:   {check[P.TIMESTAMP_COL].max()}")
+
+    first, last = pd.Timestamp(check[P.TIMESTAMP_COL].min()), pd.Timestamp(check[P.TIMESTAMP_COL].max())
+    print(f"\nDatabase time zone: {db_tz}")
+    if first.tzinfo is None:
+        def unix(stamp, zone):
+            return int(stamp.tz_localize(zone).timestamp())
+        print("currentTimestamp for the first and last ping:")
+        print(f"  FILE_TIMEZONE={db_tz}  (same as database mode): {unix(first, db_tz)} .. {unix(last, db_tz)}")
+        print(f"  FILE_TIMEZONE=UTC  (same as epochTime values):   {unix(first, 'UTC')} .. {unix(last, 'UTC')}")
+    else:
+        print(f"currentTimestamp for the first and last ping: {int(first.timestamp())} .. {int(last.timestamp())}")
 
     print("\nParquet verification: passed")
 

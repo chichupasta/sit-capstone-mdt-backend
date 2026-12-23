@@ -52,9 +52,16 @@ NUMBERS = [
 FUTURE_SECONDS = (15 + 1) * 60
 
 
+def _id_text(value):
+    """
+    history_sql.py writes str(imo or ''), so a missing or zero IMO/MMSI becomes ''.
+    """
+    return "" if value in (None, "", "0") else value
+
+
 class PingTable:
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, naive_tz: str = "UTC"):
 
         if not path.is_file():
             raise FileNotFoundError(f"Ping data file not found: {path}")
@@ -74,18 +81,24 @@ class PingTable:
                 f"{path.name} is missing columns: {missing}"
             )
 
-        # Convert timestamps to UTC
+        # Timestamps
         ts = pd.to_datetime(df[P.TIMESTAMP_COL])
 
-        utc = (
-            ts.dt.tz_localize("UTC")
-            if ts.dt.tz is None
-            else ts.dt.tz_convert("UTC")
-        )
+        if ts.dt.tz is None:
+            # time_stamp is "timestamp without time zone". The SQL code compares it with
+            # to_timestamp(<unix>) in the database SESSION time zone (naive_tz), but
+            # EXTRACT(EPOCH FROM time_stamp) reads the same value as UTC. We copy both.
+            instant = ts.dt.tz_localize(
+                naive_tz, ambiguous=False, nonexistent="shift_forward"
+            ).dt.tz_convert("UTC")
+            stamp_as_utc = ts.dt.tz_localize("UTC")
+        else:
+            instant = stamp_as_utc = ts.dt.tz_convert("UTC")
 
-        df["_secs"] = (
-            utc - pd.Timestamp(0, tz="UTC")
-        ) / pd.Timedelta(seconds=1)
+        zero = pd.Timestamp(0, tz="UTC")
+        one_second = pd.Timedelta(seconds=1)
+        df["_secs"] = (instant - zero) / one_second          # real Unix time: used to filter
+        df["_epoch"] = (stamp_as_utc - zero) / one_second    # what epochTime shows in responses
 
         df["_ts"] = ts
 
@@ -105,6 +118,7 @@ class PingTable:
 
         # Store timestamps and vessel information
         self.secs = df["_secs"].to_numpy(dtype=float)
+        self.epoch = df["_epoch"].to_numpy(dtype=float)
         self.ts = df["_ts"]
 
         self.vessel = (
@@ -179,7 +193,7 @@ class PingTable:
         )
 
     def _epoch(self, i):
-        return int(round(self.secs[i]))
+        return int(round(self.epoch[i]))
 
     def _ping(self, i):
 
@@ -364,8 +378,8 @@ class PingTable:
             {
                 "vesselName": t[P.NAME_COL][i],
                 "callSign": t[P.CALLSIGN_COL][i],
-                "imoNumber": t[P.IMO_COL][i],
-                "mmsiNumber": t[P.MMSI_COL][i],
+                "imoNumber": _id_text(t[P.IMO_COL][i]),
+                "mmsiNumber": _id_text(t[P.MMSI_COL][i]),
                 "flag": t[P.FLAG_COL][i],
 
                 "vesselType": t[P.TYPE_COL][i],
@@ -396,8 +410,8 @@ class PingTable:
 
 
 @lru_cache
-def load_table(path: str) -> PingTable:
-    return PingTable(Path(path))
+def load_table(path: str, naive_tz: str = "UTC") -> PingTable:
+    return PingTable(Path(path), naive_tz)
 
 
 class FilePingSource:

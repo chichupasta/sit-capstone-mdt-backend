@@ -8,10 +8,10 @@ from fastapi import HTTPException, Request
 
 from app.core.config import get_settings
 from . import constants
-from .config                import get_vessel_settings
-from .ml.model_io           import load_model_bundle
-from .ml.tcn_checkpoint     import load_tcn_checkpoint
-from .ml.tcn_live_features  import min_history_rows
+from .config import get_vessel_settings
+from .ml.model_io import load_model_bundle
+from .ml.tcn_checkpoint import load_tcn_checkpoint
+from .ml.tcn_live_features import min_history_rows
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +54,7 @@ def load_context() -> VesselContext:
     if source == "file":
         from .repositories.file_source import FileHistorySource, FilePingSource, load_table
         data_file = get_vessel_settings().data_file or str(root / "data" / "pings.parquet")
-        table = load_table(data_file)
+        table = load_table(data_file, get_vessel_settings().file_timezone)
         pings, history = FilePingSource(table), FileHistorySource(table)
     # http
     elif source == "http":
