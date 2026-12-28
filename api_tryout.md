@@ -1,6 +1,24 @@
+# Basic requirements
+
+- **Python >=3.12, 64 bit**, needed by `xgboost >= 3.4.1`
+- **Microsoft Visual C++ Redistributable (x64)**, needed by XGBoost on Windows
+
+# Adding a new project
+
+1. Open powershell in the root of the backend folder
+2. Run this command: `python scripts/new_project.py your_project_name`
+3. Project will be created at `app/projects/your_project_name` directory from `_template`
+4. Move exisiting script files into newly created folders within the new project's folder or leave it at the root.
+5. Add project name into `config.py` file located at `app/core` 
+   ```
+   enabled_projects: str = "vessel_prediction,your_project_name" # comma separated folder names in app/projects
+   ```
+
 # API
 
-**API Key**: Ofpks1jxUHfZdRFKL1wWSVag4XGtaduTle7rWqnEOW0
+## Vessel Trajectory Prediction (vessel_prediction)
+
+**API Key**: CONFIDENTIAL
 
 #### Check for static layer for the traffic grid
 ```

@@ -1,4 +1,7 @@
-"""python scripts/new_project.py my_project   -> creates app/projects/my_project from _template"""
+"""
+python scripts/new_project.py my_project   -> creates app/projects/my_project from _template
+"""
+
 import re
 import shutil
 import sys
@@ -14,4 +17,4 @@ if dst.exists():
 shutil.copytree(root / "_template", dst, ignore=shutil.ignore_patterns("__pycache__"))
 for f in dst.glob("*.py"):
     f.write_text(f.read_text().replace("/template", "/" + name.replace("_", "-")).replace('"template"', f'"{name}"'))
-print(f"Created {dst}\nEnable it in .env:  ENABLED_PROJECTS=vessel_prediction,{name}")
+print(f"Created {dst}\nEnable it in app/core/config.py:  enabled_projects: str = \"vessel_prediction,{name}\"")
