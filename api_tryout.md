@@ -6,10 +6,13 @@
 # Adding a new project
 
 1. Open powershell in the root of the backend folder
-2. Run this command: `python scripts/new_project.py your_project_name`
-3. Project will be created at `app/projects/your_project_name` directory from `_template`
-4. Move exisiting script files into newly created folders within the new project's folder or leave it at the root.
-5. Add project name into `config.py` file located at `app/core` 
+2. Run this command: 
+   ```
+   python scripts/new_project.py your_project_name
+   ```
+4. Project will be created at `app/projects/your_project_name` directory from `_template`
+5. Move exisiting script files into newly created folders within the new project's folder or leave it at the root.
+6. Add project name into `config.py` file located at `app/core`:
    ```
    enabled_projects: str = "vessel_prediction,your_project_name" # comma separated folder names in app/projects
    ```
@@ -20,16 +23,16 @@
 
 **API Key**: CONFIDENTIAL
 
-#### Check for static layer for the traffic grid
+#### Check for static layer for the traffic grid (vessel_prediction)
 ```
 .venv\Scripts\python -m scripts.export_static_layers
 .venv\Scripts\python -m scripts.check_static_layers
 ```
 
-#### Check for static layer for the traffic grid
+#### Check for local database vessel history (vessel_prediction)
 ```
-.venv\Scripts\python -m scripts.export_static_layers
-.venv\Scripts\python -m scripts.check_static_layers
+.venv\Scripts\python -m scripts.export_pings --start "2023-01-01 00:00:00" --end "2023-01-02 00:00:00"
+.venv\Scripts\python -m scripts.check_file_source models/vessel_prediction/data/pings.parquet Asia/Kuala_Lumpur
 ```
 
 ### Vessel Trajectory Prediction
