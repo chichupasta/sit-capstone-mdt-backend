@@ -1,4 +1,6 @@
-"""Loads everything heavy ONCE at startup and hands it to requests."""
+"""
+Loads everything heavy ONCE at startup and hands it to requests.
+"""
 import logging
 from dataclasses import dataclass
 from pathlib import Path

@@ -3,14 +3,14 @@ TEST ONLY. Pretends to be your other backend: serves pings from your existing
 PostgreSQL in the "other backend" format and receives predictions.
 """
 from collections import deque
-from datetime import datetime, timezone
+from datetime    import datetime, timezone
 
-from fastapi import FastAPI, Query, Request
+from fastapi     import FastAPI, Query, Request
 
-from app.projects.vessel_prediction import constants
+from app.projects.vessel_prediction                          import constants
 from app.projects.vessel_prediction.repositories.history_sql import VesselHistoryQuery
-from app.projects.vessel_prediction.repositories.http import FIELD_MAP
-from app.projects.vessel_prediction.repositories.pings_sql import VesselTrajectoryPredictionQuery
+from app.projects.vessel_prediction.repositories.http        import FIELD_MAP
+from app.projects.vessel_prediction.repositories.pings_sql   import VesselTrajectoryPredictionQuery
 
 app = FastAPI()
 pings_db, history_db = VesselTrajectoryPredictionQuery(), VesselHistoryQuery()

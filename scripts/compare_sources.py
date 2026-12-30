@@ -1,4 +1,6 @@
-"""python compare_sources.py API_KEY VESSEL_ID UNIX_TIME  (checks HTTP mode == DB mode)"""
+"""
+python compare_sources.py API_KEY VESSEL_ID UNIX_TIME  (checks HTTP mode == DB mode)
+"""
 import json
 import math
 import sys

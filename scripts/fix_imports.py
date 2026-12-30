@@ -13,7 +13,7 @@ import argparse
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT  = Path(__file__).resolve().parents[1]
 EXTRA = {"database_query": "app.db.postgres"}
 
 ap = argparse.ArgumentParser()
@@ -33,10 +33,10 @@ for stem, found in seen.items():
     else:
         print(f"WARNING: several files named {stem}.py, rewrite its imports by hand: {found}")
 
-IMPORT = re.compile(r"^(\s*)import\s+(\w+)(?:\s+as\s+(\w+))?\s*(#.*)?$")
-FROM = re.compile(r"^(\s*)from\s+(\w+)\s+import\s+(.*)$")
-BASIC = re.compile(r"^(\s*)logging\.basicConfig\(.*\)\s*$")
-COMMA = re.compile(r"^\s*import\s+[^#]*,")
+IMPORT  = re.compile(r"^(\s*)import\s+(\w+)(?:\s+as\s+(\w+))?\s*(#.*)?$")
+FROM    = re.compile(r"^(\s*)from\s+(\w+)\s+import\s+(.*)$")
+BASIC   = re.compile(r"^(\s*)logging\.basicConfig\(.*\)\s*$")
+COMMA   = re.compile(r"^\s*import\s+[^#]*,")
 
 
 def fix(line):

@@ -10,8 +10,8 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1] / "app" / "projects"
 if len(sys.argv) != 2 or not re.fullmatch(r"[a-z][a-z0-9_]*", sys.argv[1]):
     sys.exit(__doc__ + "\nName: lowercase letters, digits and underscores.")
-name = sys.argv[1]
-dst = root / name
+name = sys.argv[1] # new project name
+dst  = root / name # destination
 if dst.exists():
     sys.exit(f"{dst} already exists.")
 shutil.copytree(root / "_template", dst, ignore=shutil.ignore_patterns("__pycache__"))

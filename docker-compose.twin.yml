@@ -1,32 +1,36 @@
-# Test stack: predictor (HTTP data) + mock backend + predictor (direct DB, for comparison)
+# Test stack: predictor reading pings over HTTP + mock backend + a database-reading baseline.
+#   docker compose -f docker-compose.twin.yml up -d --build
 x-common: &common
   build: .
-  image: vessel-api
+  image: digital-twin-api
   env_file: .env
-  extra_hosts:
-    - "host.docker.internal:host-gateway"
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  volumes: ["./models:/app/models:ro"]
   restart: unless-stopped
 
 services:
   predictor:
     <<: *common
     ports: ["8000:8000"]
+    depends_on: [data-backend]
     environment:
       DB_HOST: host.docker.internal
+      MODELS_DIR: /app/models
       DATA_SOURCE: http
-      DATA_API_URL: http://data-backend:8000      # service name, NOT localhost
+      DATA_API_URL: http://data-backend:8000       # service name, NOT localhost
       RESULTS_URL: http://data-backend:8000/predictions
 
   data-backend:            # replace with your real backend later
     <<: *common
-    command: uvicorn mock_backend:app --host 0.0.0.0 --port 8000
+    command: uvicorn scripts.mock_backend:app --host 0.0.0.0 --port 8000
     ports: ["127.0.0.1:9000:8000"]
     environment:
       DB_HOST: host.docker.internal
 
-  predictor-db:            # baseline for compare_sources.py
+  predictor-db:            # baseline for scripts/compare_sources.py
     <<: *common
     ports: ["127.0.0.1:8001:8000"]
     environment:
       DB_HOST: host.docker.internal
+      MODELS_DIR: /app/models
       DATA_SOURCE: db

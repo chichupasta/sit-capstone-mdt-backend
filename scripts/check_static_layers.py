@@ -1,4 +1,6 @@
-"""Compares the file lookup with PostGIS on real ping positions:  python -m scripts.check_static_layers"""
+"""
+Compares the file lookup with PostGIS on real ping positions:  python -m scripts.check_static_layers
+"""
 import math
 from collections import Counter
 from pathlib import Path
